@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AQUA ETERNAL 永恆之藍 360°</title>
+<style>
+  html,body{height:100%;margin:0}
+  body{display:grid;place-items:center;overflow:hidden;background:#020a18;color:#cfe3f5;
+    font:14px/1.6 system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+  body:active{cursor:grabbing}
+  canvas{width:100vw;height:100vh;object-fit:contain;display:block}
+  p{position:fixed;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));margin:0;text-align:center;letter-spacing:.08em;opacity:.8;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="view" role="img" aria-label="海藍寶項鍊 360 度檢視"></canvas>
+<p id="tip">載入中…</p>
+<script>
+// 影格清單由 aqua_eternal.py 自動填入；尚未渲染完成的影格會自動略過
+const names = [/*FRAMES*/];
+const view = document.getElementById('view'), tip = document.getElementById('tip'), pen = view.getContext('2d');
+const shots = [];
+let angle = 0, auto = !matchMedia('(prefers-reduced-motion: reduce)').matches, grab = null, last = 0, done = 0;
+
+const show = () => {
+  if (!shots.some(Boolean)) return;
+  const n = names.length;
+  let i = Math.round(angle * n) % n;
+  i = (i + n) % n;
+  for (let k = 0; k < n && !shots[i]; k++) i = (i + 1) % n;
+  const im = shots[i];
+  if (view.width !== im.naturalWidth) { view.width = im.naturalWidth; view.height = im.naturalHeight; }
+  pen.drawImage(im, 0, 0);
+};
+names.forEach((src, i) => {
+  const im = new Image();
+  im.onload = () => { shots[i] = im; settle(); };
+  im.onerror = settle;
+  im.src = src;
+});
+function settle() {
+  done++;
+  const ok = shots.filter(Boolean).length;
+  tip.textContent = done < names.length ? `載入中 ${done} / ${names.length}`
+    : ok ? '拖曳旋轉　·　空白鍵 播放／暫停' + (ok < names.length ? `　·　已完成 ${ok} / ${names.length} 張` : '') : '尚無影格，請先執行 360° 渲染';
+  show();
+}
+const turn = t => { if (auto && !grab) { angle += Math.min(t - last, 100) / 9000; show(); } last = t; requestAnimationFrame(turn); };
+requestAnimationFrame(turn);
+addEventListener('pointerdown', e => { grab = { x: e.clientX, a: angle }; auto = false; });
+addEventListener('pointermove', e => { if (grab) { angle = grab.a + (e.clientX - grab.x) / innerWidth; show(); } });
+for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => { grab = null; });
+addEventListener('keydown', e => {
+  if (e.code === 'Space') { auto = !auto; e.preventDefault(); }
+  const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (step) { auto = false; angle += step / names.length; show(); }
+});
+</script>
+</body>
+</html>

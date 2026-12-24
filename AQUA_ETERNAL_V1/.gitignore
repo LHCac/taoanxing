@@ -1,0 +1,7 @@
+# 本機產生的檔案，不進版本庫
+output/
+*.blend
+*.blend1
+blender_path.txt
+__pycache__/
+.DS_Store

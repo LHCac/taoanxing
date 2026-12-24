@@ -1,0 +1,4 @@
+# 啟動檔的換行格式固定不轉換：Windows 用 CRLF、Mac 用 LF
+*.bat     -text
+*.ps1     -text
+*.command -text
